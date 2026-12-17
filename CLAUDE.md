@@ -48,6 +48,12 @@ This repo reports to my Build Pipeline dashboard through ROADMAP.md.
 - Delete items I've dropped; say so in the reply.
 
 ## Git
+- Always have a `main` branch. If this repo has none, create it from your
+  work and push it. This is my standing permission to create and push to
+  main. Then try to make it the default branch
+  (`gh api -X PATCH repos/OWNER/REPO -f default_branch=main`). Cloud
+  sessions can't change repo settings, so if that fails, tell me to do it:
+  GitHub → the repo → Settings → General → Default branch → switch to main.
 - When the work is done, commit and push to main (or this repo's default
   branch, if that's different). Never leave a branch or pull request for
   me to merge – I don't review code.
