@@ -248,7 +248,7 @@ function syntheticCache(prefix, id, base) {
 }
 
 test('flow reports a ratio, never a length', () => {
-  const cache = syntheticCache('flow', '02EB013', 20);
+  const cache = { ...syntheticCache('flow', '02EB011', 5), ...syntheticCache('flow', '02EB012', 15) };
   const st = buildFlowPayload(cache, '2026-09-10').stations[0];
   assert.equal(st.measure, 'flow');
   assert.equal(st.vsJulyIn, null, 'flow must not carry an inches value');
@@ -295,16 +295,24 @@ test('level reports inches, never a ratio', () => {
   assert.ok(Number.isFinite(st.vsJulyIn), 'level must carry an inches value');
 });
 
-test('flow gauges get a comparison series normalised to their own July mean', () => {
+test('the flow page shows only the Bala outflow, not the removed upstream gauges', () => {
   const cache = {
-    ...syntheticCache('flow', '02EB013', 20),
-    ...syntheticCache('flow', '02EB008', 150), // 7x the catchment
+    ...syntheticCache('flow', '02EB011', 5), ...syntheticCache('flow', '02EB012', 15),
+    ...syntheticCache('flow', '02EB013', 20), // Big East River, removed
+    ...syntheticCache('flow', '02EB008', 150), // Baysville, removed
   };
-  const cmp = buildFlowPayload(cache, '2026-09-10').comparison;
-  assert.equal(cmp.stations.length, 2);
-  const [, a, b] = cmp.series[cmp.series.length - 1];
-  // Normalisation must collapse the size difference: both ~60% of own July mean
-  assert.ok(Math.abs(a - b) <= 1, `gauges should normalise together, got ${a} vs ${b}`);
+  const flow = buildFlowPayload(cache, '2026-09-10');
+  assert.deepEqual(flow.stations.map(s => s.id), ['BALA']);
+  // Normalised to its own July mean: the off-season plateau is 60%
+  const [, pct] = flow.comparison.series[flow.comparison.series.length - 1];
+  assert.equal(pct, 60);
+});
+
+test('the levels page shows only Lake Muskoka and Lake Rosseau gauges', () => {
+  const cache = Object.assign({}, ...['02EB015', '02EB018', '02EB020', '02EB004', '02EB008']
+    .map(id => syntheticCache('level', id, 9)));
+  assert.deepEqual(buildLevelsPayload(cache, '2026-09-10').stations.map(s => s.id),
+    ['02EB015', '02EB018', '02EB020']);
 });
 
 test('monthly rows carry the within-month range, not just the mean', () => {

@@ -71,17 +71,20 @@ This repo reports to my Build Pipeline dashboard through ROADMAP.md.
   Water temperature comes from NOAA's MUR satellite data for Bala Bay.
   It sends the email through Resend. Cost is $0.
 - The gauge lists are at the top of `notify.mjs`. Levels: Bala (02EB015),
-  Beaumaris, Port Carling, Port Sydney, Baysville. Flow: Bala outflow, Big
-  East River near Huntsville (02EB013), Port Sydney, Baysville.
+  Beaumaris (02EB018), Port Carling on Lake Rosseau (02EB020). Flow: Bala
+  outflow only.
+- Removed on 2026-12-17 as wrong-place gauges: Big East River near Huntsville
+  (02EB013), and Port Sydney (02EB004) and Baysville (02EB008), both level and
+  flow. Their files stay in `data/history/` but no longer update. Don't add
+  them back without asking.
 - Bala outflow is two gauges added together: Moon River (02EB011) plus
   Musquash River (02EB012), both at Highway 400, 12 km below Bala. The river
   splits there, so one alone is wrong (Moon carries about a quarter). The old
   "below Bala" series (02EB006) was this same sum and ended in 2021; it now
   only fills the years before 1965. `combineFlow` in `notify.mjs` does the sum
   and skips any day missing either river. The sum is not stored as a file.
-- Port Sydney plus Baysville are upstream of Bracebridge and catch about 59%
-  of the water entering Lake Muskoka. Nothing measures flow at Bracebridge or
-  Port Carling.
+- Nothing measures flow into the lake at Bracebridge or Port Carling. Port
+  Sydney plus Baysville caught only about 59% of it, from 25-40 km upstream.
 - `scripts/build-site.mjs` turns `data/` into the static site in `docs/`,
   served by GitHub Pages from main `/docs`. It does all the data shaping;
   `app.js` only formats numbers and draws charts. Chart.js and Leaflet are

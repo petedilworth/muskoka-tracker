@@ -485,7 +485,7 @@ function stationBlock(st, days, { unit, format, decimals, measure }, currentYear
     // How this reading sits against the station's own July mean. The two
     // measures need different shapes:
     //
-    // Level — inches of difference. The five gauges sit on different datums
+    // Level — inches of difference. The gauges sit on different datums
     // (Bala reads ~225 m above sea level, the rest 0-10 m local), so a
     // difference from each gauge's own mean is the ONLY quantity comparable
     // across stations.

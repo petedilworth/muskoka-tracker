@@ -41,14 +41,19 @@ const HISTORY_END = TODAY_ISO;
 const EXTRA_STATIONS = [
   { id: '02EB018', name: 'Beaumaris', label: 'Lake Muskoka' },
   { id: '02EB020', name: 'Port Carling', label: 'Lake Rosseau' },
-  { id: '02EB004', name: 'Port Sydney', label: 'N. Branch Muskoka R.' },
-  { id: '02EB008', name: 'Baysville', label: 'S. Branch Muskoka R.' },
 ];
+// Removed 2026-12-17 as wrong-place gauges: 02EB004 (Port Sydney) and 02EB008
+// (Baysville) read Mary Lake and Lake of Bays, not Lake Muskoka. Their history
+// stays in data/history/ and is no longer updated.
 
 // Flow rate stations (discharge in m³/s) — WSC gauges on the rivers.
-// Names follow Environment Canada's own station names, cached in
-// data/history/stations.json. 02EB013 was labelled "Bracebridge, Muskoka
-// River" for months and is BIG EAST RIVER NEAR HUNTSVILLE, 40 km north.
+// Only the outflow at Bala is shown. Removed 2026-12-17 as wrong-place gauges:
+// 02EB013 (Big East River near Huntsville, once mislabelled "Bracebridge"),
+// 02EB004 (Port Sydney) and 02EB008 (Baysville). All three sit 25-40 km above
+// Bracebridge; the last two together catch about 59% of the lake's inflow.
+// Nothing measures flow at Bracebridge or Port Carling. Their history stays in
+// data/history/ and is no longer updated. To bring one back, add it to the
+// list below as { id, name, label }.
 //
 // Bala outflow. Just below Bala the river splits into the Moon and Musquash
 // rivers, and each has a live gauge at Highway 400. Environment Canada's
@@ -61,9 +66,6 @@ const EXTRA_STATIONS = [
 const FLOW_STATIONS = [
   { id: 'BALA', name: 'Bala outflow', label: 'Moon + Musquash rivers at Hwy 400',
     parts: ['02EB011', '02EB012'], legacy: '02EB006' },
-  { id: '02EB013', name: 'Huntsville', label: 'Big East River' },
-  { id: '02EB004', name: 'Port Sydney', label: 'N. Branch Muskoka R.' },
-  { id: '02EB008', name: 'Baysville', label: 'S. Branch Muskoka R.' },
 ];
 
 // The real gauge numbers behind a flow entry (a combined entry has several).

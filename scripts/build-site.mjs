@@ -222,7 +222,7 @@ const BALA_OUTFLOW_EXPLAINER = `<details class="explain"><summary>How the outflo
       <p>No gauge sits at the Bala dams. Just below them the river splits in two, the Moon River and the Musquash River, and each has a gauge where it passes under Highway 400, about 12 km downstream. Added together they are the water leaving Lake Muskoka.</p>
       <code class="formula">Bala outflow = Moon River (02EB011) + Musquash River (02EB012)</code>
       <p>Environment Canada published this same sum as "Muskoka River below Bala" (02EB006) until the end of 2021. Over 1965–2021 the two agree to under 1 m³/s on a typical day. Years before 1965 on this page come from that older series.</p>
-      <p>A change at the dams takes a few hours to reach the gauges, and a day is only shown when both rivers have a reading. The other gauges on this page sit upstream of the lake, well above Bracebridge. Together Port Sydney and Baysville catch a little over half of the water that enters Lake Muskoka; nothing measures the rest.</p></div></details>`;
+      <p>A change at the dams takes a few hours to reach the gauges, and a day is only shown when both rivers have a reading. Nothing measures the water coming in: there is no flow gauge on the Muskoka River at Bracebridge or on the Indian River at Port Carling.</p></div></details>`;
 
 function gaugeRows(locations, stations, measure, href) {
   const byId = new Map(locations.map(l => [l.id, l]));
@@ -567,7 +567,7 @@ function stationPage({ file, title, heading, sub, payload, comparison, note, mea
       + ` &middot; "Season" overlays this year and last on the same calendar; "All" switches to monthly means`,
   })).join('\n    ');
 
-  const cmp = (comparison && payload.comparison && payload.comparison.series.length) ? `
+  const cmp = (comparison && payload.comparison && payload.comparison.stations.length > 1 && payload.comparison.series.length) ? `
   <div class="section">
     <h2>All gauges compared</h2>
     ${chartCard({
@@ -615,7 +615,7 @@ Muskoka.getJSON('data/${file.replace('.html', '')}.json').then(function (d) {
     Muskoka.toggleGroup(document.getElementById('ch-' + st.id + '-toggles'), draw);
     Muskoka.renderDist(document.getElementById('dist-' + st.id), st.dist, st.latest.value, st.format, st.unit);
   });
-  ${comparison ? `
+  ${cmp ? `
   if (d.comparison && d.comparison.series.length) {
     var c = null;
     function drawCmp(days) {
@@ -802,7 +802,7 @@ function recordsPage(r, temp, locations) {
   </div>
 
   ${explain('Why these records are not equally impressive', `
-    <p>Coverage is very uneven. Port Sydney's flow gauge has run since 1915, so its record low genuinely survived a century. Three other flow gauges only start in 2021, so their "records" describe about five years.</p>
+    <p>Coverage is uneven. The outflow at Bala reaches back to 1937, while the level gauges start in 2002 or 2003, so a flow record has stood against far more years than a level record.</p>
     <p>Every row above carries its period of record for that reason. A record high off five years and one off a hundred are not the same claim, and nothing here averages them together.</p>
     <p>Most figures here are daily means published by Environment and Climate Change Canada, so a brief peak within a day is smoothed away. Where a crest column appears, that is the instantaneous annual maximum from Environment Canada's own peaks record — the number a flood is actually remembered by — and it is not comparable to a daily average. Temperatures are satellite surface readings, not a thermometer in the water.</p>
     <p><strong>The published series also lags.</strong> Environment Canada releases each station's daily means on its own schedule, often a year or more behind, and this site's own record only starts when it began caching readings. That leaves the window named at the top of this page with no data at all, so any peak inside it is absent from every figure here. Nothing on this page is wrong about the days it can see; it simply cannot see those days. The gap closes on its own as the daily means are published, because each run re-requests the last five years rather than only new dates. Publication happens a whole calendar year at a time rather than gradually, so the window will not narrow first — it will close all at once.</p>`)}`;
@@ -1054,13 +1054,13 @@ async function main() {
     'temperature.html': temperaturePage(temp),
     'levels.html': stationPage({
       file: 'levels.html', title: 'Muskoka Tracker — water levels',
-      heading: 'Water levels', sub: 'Five gauges around Lake Muskoka and Lake Rosseau.',
+      heading: 'Water levels', sub: 'Lake Muskoka at Bala and Beaumaris, and Lake Rosseau at Port Carling.',
       payload: levels, comparison: true, measure: 'level', locations,
       note: staleNotice(overview.level ? overview.level.ageDays : null, 'gauge', 2),
     }),
     'flow.html': stationPage({
       file: 'flow.html', title: 'Muskoka Tracker — river flow',
-      heading: 'River flow', sub: 'Water leaving Lake Muskoka at Bala, measured as the Moon and Musquash rivers added together, plus three gauges upstream of the lake.',
+      heading: 'River flow', sub: 'Water leaving Lake Muskoka at Bala, measured as the Moon and Musquash rivers added together.',
       payload: flow, comparison: true, measure: 'flow', locations,
       note: flow.omitted.length ? `<div class="notice">${flow.omitted.map(g =>
         `Gauge ${esc(g.id)} (${esc(g.name)}) is not shown: it stopped reporting after ${escDate(g.lastDate)}.`).join(' ')}</div>` : '',
