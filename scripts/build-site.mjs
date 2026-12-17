@@ -185,9 +185,12 @@ function officialNames(locations) {
 function stationList(stations, locations, collection) {
   const names = officialNames(locations);
   return stations.map(st => {
-    const official = names.get(st.id);
-    return `<a href="${EC_ITEMS(collection, st.id)}">${esc(st.id)}</a> ${esc(st.name)}`
-      + (official ? ` <span class="official">${esc(official)}</span>` : '')
+    // A combined entry (Bala outflow) links every real gauge behind it.
+    const ids = st.parts || [st.id];
+    return ids.map(id => `<a href="${EC_ITEMS(collection, id)}">${esc(id)}</a>`
+        + (st.parts && names.get(id) ? ` <span class="official">${esc(names.get(id))}</span>` : '')).join(' + ')
+      + ` ${esc(st.name)}`
+      + (!st.parts && names.get(st.id) ? ` <span class="official">${esc(names.get(st.id))}</span>` : '')
       + ` &middot; ${escDate(st.firstDate)} – ${escDate(st.lastDate)}, ${st.n.toLocaleString('en-CA')} days`;
   }).join('<br>');
 }
@@ -215,17 +218,25 @@ const SRC = {
 // Only rendered when notify.mjs has cached coordinates for at least one of the
 // gauges on the page. Until the first run after this shipped, that file does
 // not exist and the section is simply absent.
+const BALA_OUTFLOW_EXPLAINER = `<details class="explain"><summary>How the outflow at Bala is measured</summary><div class="body">
+      <p>No gauge sits at the Bala dams. Just below them the river splits in two, the Moon River and the Musquash River, and each has a gauge where it passes under Highway 400, about 12 km downstream. Added together they are the water leaving Lake Muskoka.</p>
+      <code class="formula">Bala outflow = Moon River (02EB011) + Musquash River (02EB012)</code>
+      <p>Environment Canada published this same sum as "Muskoka River below Bala" (02EB006) until the end of 2021. Over 1965–2021 the two agree to under 1 m³/s on a typical day. Years before 1965 on this page come from that older series.</p>
+      <p>A change at the dams takes a few hours to reach the gauges, and a day is only shown when both rivers have a reading. The other gauges on this page sit upstream of the lake, well above Bracebridge. Together Port Sydney and Baysville catch a little over half of the water that enters Lake Muskoka; nothing measures the rest.</p></div></details>`;
+
 function gaugeRows(locations, stations, measure, href) {
   const byId = new Map(locations.map(l => [l.id, l]));
-  return stations.map(st => {
-    const loc = byId.get(st.id);
+  // A combined entry (Bala outflow) gets one dot per real gauge behind it.
+  return stations.flatMap(st => (st.parts || [st.id]).map(id => {
+    const loc = byId.get(id);
     if (!loc) return null;
     const reading = st.latest
-      ? `${st.latest.value.toFixed(st.decimals)} ${st.unit} · ${escDate(st.latest.date)}`
+      ? `${st.parts ? 'Both rivers together: ' : ''}${st.latest.value.toFixed(st.decimals)} ${st.unit} · ${escDate(st.latest.date)}`
       : null;
-    return { id: st.id, name: st.name, label: st.label, measure, lat: loc.lat, lon: loc.lon,
+    return { id, name: st.name, label: st.parts ? `Part of the total, gauge ${id}` : st.label,
+      measure, lat: loc.lat, lon: loc.lon,
       reading, href: href ? `${href}#card-${st.id}` : null };
-  }).filter(Boolean);
+  })).filter(Boolean);
 }
 
 function mapCard(rows, { title, sub, id }) {
@@ -299,8 +310,12 @@ function headline(o) {
     }
     parts.push(`The water is <strong>${t.value.toFixed(1)} °C</strong>${rel}${fc}.`);
   }
-  // No river sentence: there is no live flow gauge at Bala, and the nearest
-  // one is not what a reader of this page is asking about.
+  // The outflow at Bala: the Moon and Musquash gauges added together. Only
+  // said when the reading is recent, so an old figure is never read as today's.
+  const out = (o.flow || []).find(f => f.id === 'BALA');
+  if (out && daysBetween(o.meta.generated, out.date) <= 3) {
+    parts.push(`About <strong>${Math.round(out.value)} m³/s</strong> is leaving the lake at Bala.`);
+  }
   return parts.join(' ');
 }
 
@@ -522,7 +537,7 @@ function stationPage({ file, title, heading, sub, payload, comparison, note, mea
 
   const managedNote = measure === 'level'
     ? `\n  <div class="section">${MANAGED_EXPLAINER}${normalNote}</div>`
-    : (normalNote ? `\n  <div class="section">${normalNote}</div>` : '');
+    : `\n  <div class="section">${BALA_OUTFLOW_EXPLAINER}${normalNote}</div>`;
   const cards = payload.stations.map(st => card(`
       <h2 id="card-${st.id}">${esc(st.name)} &middot; ${esc(st.label)}</h2>
       <div class="big num">${st.latest.value.toFixed(st.decimals)}<span class="unit">${esc(st.unit)}</span></div>
@@ -1045,7 +1060,7 @@ async function main() {
     }),
     'flow.html': stationPage({
       file: 'flow.html', title: 'Muskoka Tracker — river flow',
-      heading: 'River flow', sub: 'Discharge on the Muskoka River system: the Big East River near Huntsville and the North and South Branches at Port Sydney and Baysville.',
+      heading: 'River flow', sub: 'Water leaving Lake Muskoka at Bala, measured as the Moon and Musquash rivers added together, plus three gauges upstream of the lake.',
       payload: flow, comparison: true, measure: 'flow', locations,
       note: flow.omitted.length ? `<div class="notice">${flow.omitted.map(g =>
         `Gauge ${esc(g.id)} (${esc(g.name)}) is not shown: it stopped reporting after ${escDate(g.lastDate)}.`).join(' ')}</div>` : '',

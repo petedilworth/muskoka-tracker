@@ -8,7 +8,7 @@ import fs from 'node:fs/promises';
 import {
   median, poolAroundDay, toRecord, addDays, daysBetween, readingNDaysBack,
   computeTodayTempStats, computeNextWeekTempForecast, loadAllArchives, loadAnnualPeaks, loadStations,
-  STATION, EXTRA_STATIONS, FLOW_STATIONS, CM_PER_INCH,
+  STATION, EXTRA_STATIONS, FLOW_STATIONS, CM_PER_INCH, flowSeries,
   TEMP_CSV_PATH,
 } from '../../notify.mjs';
 
@@ -477,6 +477,8 @@ function stationBlock(st, days, { unit, format, decimals, measure }, currentYear
   const dailyFrom = addDays(latest.date, -Math.round(DAILY_YEARS * 365.25));
   return {
     id: st.id, name: st.name, label: st.label, unit, format, decimals,
+    // Real gauge numbers behind a combined entry (Bala outflow), else null.
+    parts: st.parts ?? null,
     latest: { date: latest.date, value: r3(latest.value) },
     measure,
     julyAvg: r3(avg), julyAvgYears: JULY_AVG_YEARS,
@@ -550,10 +552,10 @@ export function buildFlowPayload(cache, todayIso) {
   const stations = [];
   const omitted = [];
   for (const st of FLOW_STATIONS) {
-    const days = seriesFrom(cache, `flow:${st.id}`);
-    // A gauge can go dormant and leave only old readings behind (02EB006
-    // stopped reporting in 2021); showing its last value as current would be
-    // wrong by four years.
+    // Bala outflow is two gauges added together; flowSeries handles that.
+    const days = flowSeries(cache, st);
+    // A gauge can go dormant and leave only old readings behind; showing its
+    // last value as current would be wrong by years.
     const fresh = days.length > 0 && daysBetween(todayIso, days[days.length - 1].date) <= 90;
     if (!fresh) {
       if (days.length > 0) omitted.push({ id: st.id, name: st.name, lastDate: days[days.length - 1].date });
@@ -589,13 +591,14 @@ export function windowByDate(rows, days) {
 export function buildRecordsPayload(temps, cache, todayIso, peakRows = []) {
   const monthDay = todayIso.substring(5);
   const gauge = (st, key, unit, format, decimals, measure) => {
-    const days = seriesFrom(cache, key);
+    const days = measure === 'flow' ? flowSeries(cache, st) : seriesFrom(cache, key);
     if (days.length === 0) return null;
     // Same staleness rule the flow page uses: a dormant gauge's last reading is
     // not a current record.
     if (measure === 'flow' && daysBetween(todayIso, days[days.length - 1].date) > 90) return null;
     return {
       id: st.id, name: st.name, label: st.label, unit, format, decimals, measure,
+      parts: st.parts ?? null,
       firstDate: days[0].date, lastDate: days[days.length - 1].date, n: days.length,
       years: Math.max(1, Math.round(
         (new Date(days[days.length - 1].date) - new Date(days[0].date)) / 31557600000)),
@@ -703,9 +706,7 @@ export function buildOverviewPayload(temp, levels, flow, todayIso) {
       swim: temp.swim,
       ageDays: temp.meta.lagDays, years: temp.meta.years,
     },
-    // Carried for the data file; the home page no longer shows river flow,
-    // because there is no live flow gauge at Bala and the nearest live one is
-    // forty kilometres north of the lake.
+    // Carried for the data file. The first entry is the outflow at Bala.
     flow: flow.stations.map(s => ({
         id: s.id, name: s.name, label: s.label,
         date: s.latest.date, value: s.latest.value, percentile: s.percentile,

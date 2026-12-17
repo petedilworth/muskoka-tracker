@@ -71,10 +71,17 @@ This repo reports to my Build Pipeline dashboard through ROADMAP.md.
   Water temperature comes from NOAA's MUR satellite data for Bala Bay.
   It sends the email through Resend. Cost is $0.
 - The gauge lists are at the top of `notify.mjs`. Levels: Bala (02EB015),
-  Beaumaris, Port Carling, Port Sydney, Baysville. Flow: Big East River near
-  Huntsville (02EB013), Port Sydney, Baysville. The flow gauge below Bala
-  (02EB006) stopped in 2021 and is hidden on the site. There is no live flow
-  gauge at Bala.
+  Beaumaris, Port Carling, Port Sydney, Baysville. Flow: Bala outflow, Big
+  East River near Huntsville (02EB013), Port Sydney, Baysville.
+- Bala outflow is two gauges added together: Moon River (02EB011) plus
+  Musquash River (02EB012), both at Highway 400, 12 km below Bala. The river
+  splits there, so one alone is wrong (Moon carries about a quarter). The old
+  "below Bala" series (02EB006) was this same sum and ended in 2021; it now
+  only fills the years before 1965. `combineFlow` in `notify.mjs` does the sum
+  and skips any day missing either river. The sum is not stored as a file.
+- Port Sydney plus Baysville are upstream of Bracebridge and catch about 59%
+  of the water entering Lake Muskoka. Nothing measures flow at Bracebridge or
+  Port Carling.
 - `scripts/build-site.mjs` turns `data/` into the static site in `docs/`,
   served by GitHub Pages from main `/docs`. It does all the data shaping;
   `app.js` only formats numbers and draws charts. Chart.js and Leaflet are
@@ -121,7 +128,8 @@ Data:
   from a home connection when NOAA blocks GitHub's servers.
 - `node notify.mjs --backfill` fetches every gauge's full history in one go.
 - `node scripts/probe-sources.mjs` (or the "Probe data sources" Action) checks
-  what OPG and DataStream serve. It writes nothing.
+  what OPG and DataStream serve. It writes nothing. OPG answered 403 (blocked)
+  to the Action in September 2026; don't disguise the probe to get around it.
 
 Rules for this repo:
 - There is no README. This file is the only guide to the repo. If a change

@@ -69,16 +69,46 @@ async function robots(origin, paths) {
   if (crawlDelay) console.log(`  ${crawlDelay}`);
 }
 
-// ── OPG: dam operations for the Bala reach ──
+// ── OPG: river stations on the Muskoka system ──
+//
+// South Falls, Hanna Chute and Trethewey Falls sit on the South Branch a few
+// kilometres above Bracebridge, so their outflow would be the closest flow
+// reading to the lake's main inflow. The page addresses for those three are
+// taken from search results, not from a page we have opened: a 404 means the
+// address is wrong, a 403 means OPG refuses automated readers.
+const OPG_SITES = [
+  ['Bala reach', '/sites/bala-reach/'],
+  ['South Falls', '/sites/south-falls-generating-station/'],
+  ['Hanna Chute', '/sites/hanna-chute-generating-station/'],
+  ['Trethewey Falls', '/sites/trethewey-falls-generating-station/'],
+];
 
 async function probeOpg() {
-  head('OPG — water.opg.com (Bala reach dam operations)');
+  head('OPG — water.opg.com (river stations: Bala reach and the South Branch)');
   const origin = 'https://water.opg.com';
-  await robots(origin, '/sites/bala-reach/');
+  await robots(origin, OPG_SITES.map(([, path]) => path));
 
-  const page = await get(`${origin}/sites/bala-reach/`);
+  // The index page lists every site, which settles any wrong address above.
+  const index = await get(`${origin}/`);
+  console.log(`  site index: ${index.ok ? ok('HTTP 200') : bad(`HTTP ${index.status || index.error}`)}`);
+  if (index.ok) {
+    const links = [...new Set((index.text.match(/\/sites\/[a-z0-9-]+\/?/gi) || []))];
+    const near = links.filter(l => /falls|chute|bala|muskoka|bracebridge/i.test(l));
+    console.log(`  site links found: ${links.length}; Muskoka-looking: ${near.join(', ') || dim('none')}`);
+  }
+
+  for (const [name, path] of OPG_SITES) {
+    console.log(`\n  ${name} — ${path}`);
+    await probeOpgSite(origin, path);
+  }
+  console.log(dim('\n  → a 403 on every line means OPG blocks automated readers. Do not work'));
+  console.log(dim('    around that; ask OPG for the data or leave this source out.'));
+}
+
+async function probeOpgSite(origin, path) {
+  const page = await get(`${origin}${path}`);
   if (!page.ok) {
-    console.log(`  page: ${bad(`HTTP ${page.status || page.error}`)} — thread closes here`);
+    console.log(`  page: ${bad(`HTTP ${page.status || page.error}`)}`);
     return;
   }
   console.log(`  page: ${ok('HTTP 200')}, ${(page.text.length / 1024).toFixed(0)} KB in ${page.ms}ms`);
@@ -88,6 +118,13 @@ async function probeOpg() {
   const numbers = (page.text.match(/\d+\.\d{1,3}\s*(m³\/s|cms|m\b)/gi) || []).slice(0, 6);
   console.log(`  server-rendered table: ${hasTable ? ok('yes') : dim('no')}`);
   console.log(`  numeric readings visible in HTML: ${numbers.length ? ok(numbers.join(', ')) : dim('none')}`);
+  const words = ['outflow', 'discharge', 'elevation', 'last 7 days'].filter(w => page.text.toLowerCase().includes(w));
+  console.log(`  words present: ${words.join(', ') || dim('none')}`);
+  if (hasTable) {
+    const rows = (page.text.match(/<tr[\s\S]*?<\/tr>/gi) || []).slice(0, 4)
+      .map(r => r.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+    for (const r of rows) console.log(dim(`    row: ${r.slice(0, 140)}`));
+  }
 
   // Candidate data endpoints referenced by the page or its scripts
   const urls = [...new Set(
@@ -100,9 +137,6 @@ async function probeOpg() {
   const embedded = page.text.match(/(?:window\.\w+|var \w+)\s*=\s*(\{.{0,120}|\[.{0,120})/g) || [];
   console.log(`  embedded JS data blobs: ${embedded.length ? ok(String(embedded.length)) : dim('none')}`);
   if (embedded.length) console.log(`    e.g. ${embedded[0].replace(/\s+/g, ' ').slice(0, 110)}…`);
-
-  console.log(dim('  → if this is a JS shell with no visible endpoint, the thread needs'));
-  console.log(dim('    a browser-rendered probe or should stop at the About explainer.'));
 }
 
 // ── DataStream: Muskoka water quality ──

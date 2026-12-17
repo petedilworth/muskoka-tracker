@@ -46,5 +46,11 @@
   "name": "MOON RIVER AT HIGHWAY NO. 400",
   "lon": -79.7901382446289,
   "lat": 45.065059661865234
+ },
+ {
+  "id": "02EB012",
+  "name": "MUSQUASH RIVER AT HIGHWAY NO. 400",
+  "lon": -79.77680969238281,
+  "lat": 45.02252960205078
  }
 ]

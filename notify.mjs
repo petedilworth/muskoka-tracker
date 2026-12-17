@@ -48,15 +48,50 @@ const EXTRA_STATIONS = [
 // Flow rate stations (discharge in m³/s) — WSC gauges on the rivers.
 // Names follow Environment Canada's own station names, cached in
 // data/history/stations.json. 02EB013 was labelled "Bracebridge, Muskoka
-// River" for months and is BIG EAST RIVER NEAR HUNTSVILLE, 40 km north. The
-// gauge below Bala (02EB006) stopped reporting in 2021 and is filtered out at
-// build time; there is no live flow gauge at Bala.
+// River" for months and is BIG EAST RIVER NEAR HUNTSVILLE, 40 km north.
+//
+// Bala outflow. Just below Bala the river splits into the Moon and Musquash
+// rivers, and each has a live gauge at Highway 400. Environment Canada's
+// "Muskoka River below Bala" (02EB006) was never a gauge of its own: it was
+// those two added together, and it stopped being published after 2021. Checked
+// over 1965-2021 (20,319 days) the sum matches it to under 1 m³/s on a typical
+// day. So the Bala entry is built from `parts`, with `legacy` supplying the
+// years before the two gauges opened in 1965. Moon alone carries only about a
+// quarter of the water; never show one part as the outflow.
 const FLOW_STATIONS = [
-  { id: '02EB006', name: 'Bala', label: 'Muskoka River' },
+  { id: 'BALA', name: 'Bala outflow', label: 'Moon + Musquash rivers at Hwy 400',
+    parts: ['02EB011', '02EB012'], legacy: '02EB006' },
   { id: '02EB013', name: 'Huntsville', label: 'Big East River' },
   { id: '02EB004', name: 'Port Sydney', label: 'N. Branch Muskoka R.' },
   { id: '02EB008', name: 'Baysville', label: 'S. Branch Muskoka R.' },
 ];
+
+// The real gauge numbers behind a flow entry (a combined entry has several).
+export function flowGaugeIds(st) {
+  return st.parts ? [...st.parts, ...(st.legacy ? [st.legacy] : [])] : [st.id];
+}
+
+// Add part series day by day. A day counts only when every part has a reading:
+// a sum with one river missing would look like a real, much lower flow. The
+// legacy series fills days the sum cannot cover.
+export function combineFlow(partSeries, legacySeries = []) {
+  const [first, ...rest] = partSeries.map(days => new Map(days.map(d => [d.date, d.value])));
+  const byDate = new Map(legacySeries.map(d => [d.date, d.value]));
+  if (first) {
+    for (const [date, v] of first) {
+      if (rest.every(m => m.has(date))) {
+        byDate.set(date, Math.round((v + rest.reduce((t, m) => t + m.get(date), 0)) * 1000) / 1000);
+      }
+    }
+  }
+  return [...byDate].map(([date, value]) => ({ date, value })).sort((x, y) => x.date.localeCompare(y.date));
+}
+
+// The daily series for a flow entry, from the archive cache the site builds on.
+export function flowSeries(cache, st) {
+  if (!st.parts) return cache[`flow:${st.id}`] ?? [];
+  return combineFlow(st.parts.map(id => cache[`flow:${id}`] ?? []), st.legacy ? (cache[`flow:${st.legacy}`] ?? []) : []);
+}
 
 // Bala Bay coordinates for satellite SST lookup
 const BALA_LAT = 45.01;
@@ -1803,7 +1838,17 @@ async function main() {
   const flowResults = await Promise.all(
     FLOW_STATIONS.map(async (st) => {
       console.log(`  Fetching flow ${st.name} (${st.id})...`);
-      const data = await fetchFlowData(st.id);
+      let data;
+      if (st.parts) {
+        // Fetch (and archive) each real gauge, then add them. The legacy
+        // series is frozen, so it is read from disk, not fetched again.
+        const parts = [];
+        for (const id of st.parts) parts.push((await fetchFlowData(id)).recentDays || []);
+        const legacy = st.legacy ? await loadArchive(`flow:${st.legacy}`) : [];
+        data = { recentDays: combineFlow(parts, legacy) };
+      } else {
+        data = await fetchFlowData(st.id);
+      }
       if (data.recentDays && data.recentDays.length > 0) {
         const lat = data.recentDays[data.recentDays.length - 1];
         console.log(`    flow=${lat.value.toFixed(1)} m³/s (${data.recentDays.length} days)`);
@@ -1814,8 +1859,7 @@ async function main() {
     })
   );
 
-  // A gauge can go dormant and leave only old readings in the cache (02EB006
-  // stopped reporting in 2021). Its chart is empty either way, but the text
+  // A gauge can go dormant and leave only old readings in the cache. Its chart is empty either way, but the text
   // body used to print that last cached row as the current flow — drop stale
   // gauges once, here, so HTML and text agree on which ones exist.
   const freshFlowResults = flowResults.filter(s => {
@@ -1830,7 +1874,7 @@ async function main() {
   // workflow's data-commit step picks it up
   // Annual instantaneous peaks: one small request per station, annual data, so
   // this is cheap next to everything above.
-  const peakStations = [...new Set([STATION, ...EXTRA_STATIONS.map(s => s.id), ...FLOW_STATIONS.map(s => s.id)])];
+  const peakStations = [...new Set([STATION, ...EXTRA_STATIONS.map(s => s.id), ...FLOW_STATIONS.flatMap(flowGaugeIds)])];
   const peakRows = [];
   for (const id of peakStations) peakRows.push(...await fetchAnnualPeaks(id));
   if (peakRows.length > 0) {

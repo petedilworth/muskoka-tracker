@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import {
   filterOutliers, readingNDaysBack, median, poolAroundDay, addDays, toRecord,
   mergeSeries, parseMurAscii, computeNextWeekTempForecast, parseAnnualPeakFeatures,
-  windowLabel, validFrom,
+  windowLabel, validFrom, combineFlow, flowGaugeIds,
 } from '../notify.mjs';
 import {
   quantile, distribution, percentileOf, climatology, windowByDate,
@@ -255,6 +255,36 @@ test('flow reports a ratio, never a length', () => {
   assert.ok(Number.isFinite(st.vsJulyPct), 'flow must carry a percentage');
   // Sep sits on the off-season plateau, i.e. 60% of the July mean
   assert.ok(Math.abs(st.vsJulyPct - 60) <= 1, `expected ~60%, got ${st.vsJulyPct}`);
+});
+
+// ── Bala outflow = Moon + Musquash ──
+
+test('Bala outflow adds the two rivers and skips days missing either one', () => {
+  const moon = [{ date: '2026-12-01', value: 22.2 }, { date: '2026-12-02', value: 23 }, { date: '2026-12-03', value: 24 }];
+  const musq = [{ date: '2026-12-01', value: 93.2 }, { date: '2026-12-03', value: 90 }];
+  assert.deepEqual(combineFlow([moon, musq]), [
+    { date: '2026-12-01', value: 115.4 }, { date: '2026-12-03', value: 114 }]);
+});
+
+test('the old Bala series fills only the days the sum cannot cover', () => {
+  const legacy = [{ date: '1950-01-01', value: 80 }, { date: '2020-01-01', value: 999 }];
+  const part = [{ date: '2020-01-01', value: 50 }];
+  assert.deepEqual(combineFlow([part, part], legacy), [
+    { date: '1950-01-01', value: 80 }, { date: '2020-01-01', value: 100 }]);
+});
+
+test('the flow page shows Bala outflow as the sum, not one river', () => {
+  const cache = { ...syntheticCache('flow', '02EB011', 20), ...syntheticCache('flow', '02EB012', 80) };
+  const st = buildFlowPayload(cache, '2026-09-10').stations[0];
+  assert.equal(st.id, 'BALA');
+  assert.deepEqual(st.parts, ['02EB011', '02EB012']);
+  assert.equal(st.latest.value, 60, 'off-season is 60% of (20 + 80)');
+});
+
+test('one river on its own is never shown as the Bala outflow', () => {
+  const st = buildFlowPayload(syntheticCache('flow', '02EB011', 20), '2026-09-10').stations;
+  assert.ok(!st.some(x => x.id === 'BALA'));
+  assert.deepEqual(flowGaugeIds({ id: 'BALA', parts: ['a', 'b'], legacy: 'c' }), ['a', 'b', 'c']);
 });
 
 test('level reports inches, never a ratio', () => {
