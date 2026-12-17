@@ -129,7 +129,7 @@ Data:
 - `node notify.mjs --backfill` fetches every gauge's full history in one go.
 - `node scripts/probe-sources.mjs` (or the "Probe data sources" Action) checks
   what OPG and DataStream serve. It writes nothing. OPG answered 403 (blocked)
-  to the Action in September 2026; don't disguise the probe to get around it.
+  to the Action in September and December 2026; don't disguise the probe to get around it.
 
 Rules for this repo:
 - There is no README. This file is the only guide to the repo. If a change
