@@ -38,11 +38,11 @@
       <h2>Latest reading</h2>
       <div class="big num">4.7<span class="unit">°C</span><span class="alt">40°F</span></div>
       <div class="asof">Dec 28, 2026</div>
-      <p class="lede">80th percentile for this week of the year, and the 6th warmest of 25 years on record.</p>
+      <p class="lede">80th percentile for this week of the year, and the 6th warmest of 26 years on record.</p>
       <div class="dist" id="dist-temp"></div>
     </div>
     <div class="card">
-      <h2>This week of the year, 2002–2025</h2>
+      <h2>This week of the year, 2002–2026</h2>
       <div class="table-scroll"><table class="kv">
     <tr><th></th><th>°C</th></tr>
     <tr><td>Today</td><td class="n">4.7</td></tr>
@@ -54,9 +54,9 @@
     </div>
     <div class="card">
       <h2>Next seven days</h2>
-      <div class="big num">-0.5<span class="unit">°C</span></div>
+      <div class="big num">-0.7<span class="unit">°C</span></div>
       <div class="asof">typical change by Jan 4, 2027</div>
-      <p class="lede">Based on what the water actually did over the same seven calendar days in 23 previous years. High confidence in direction, less in magnitude.</p>
+      <p class="lede">Based on what the water actually did over the same seven calendar days in 24 previous years. High confidence in direction, less in magnitude.</p>
     </div>
   </div>
 
@@ -65,17 +65,17 @@
     <div class="chart-card">
     <div class="chart-head">
       <div>
-        <div class="chart-title">2026 against the 25-year record</div>
+        <div class="chart-title">2027 against the 25-year record</div>
         <div class="chart-sub">Shaded bands show the full range and the middle half of all previous years</div>
       </div>
       <div class="toggles" id="ch-clim-toggles"><button type="button" data-value="season" aria-pressed="true">This season</button><button type="button" data-value="year" aria-pressed="false">Full year</button><button type="button" data-value="all" aria-pressed="false">All years</button></div>
     </div>
     <div class="chart-box"><canvas id="ch-clim"></canvas></div>
-    <div class="legend"><span class="swatch " style="background:#2D6A9F"></span>2026 <span class="swatch " style="background:#C0392B"></span>2025 <span class="swatch band" style="background:rgba(107,142,173,0.28)"></span>Middle half <span class="swatch band" style="background:rgba(107,142,173,0.16)"></span>Full range <span class="swatch dot" style="background:#E07B4C"></span>Latest</div>
+    <div class="legend"><span class="swatch " style="background:#2D6A9F"></span>2027 <span class="swatch " style="background:#C0392B"></span>2026 <span class="swatch band" style="background:rgba(107,142,173,0.28)"></span>Middle half <span class="swatch band" style="background:rgba(107,142,173,0.16)"></span>Full range <span class="swatch dot" style="background:#E07B4C"></span>Latest</div>
   </div>
     <details class="explain"><summary>How the bands are built</summary><div class="body">
       <p>For every day of the year, all readings within ±3 days of it — in every year except the current one — are pooled together. The bands are the minimum, 25th percentile, 75th percentile and maximum of that pool.</p>
-      <code class="formula">pool(day)  = readings from day−3 … day+3, all years except 2026
+      <code class="formula">pool(day)  = readings from day−3 … day+3, all years except 2027
 full range = min(pool) … max(pool)
 middle half = 25th percentile(pool) … 75th percentile(pool)</code>
       <p>The ±3-day window keeps a single noisy satellite reading from putting a notch in the envelope. It is the same window used for the ranking and the percentile, so all three describe the same set of readings.</p></div></details>
@@ -95,7 +95,7 @@ middle half = 25th percentile(pool) … 75th percentile(pool)</code>
     <div class="legend"><span class="swatch " style="background:#E07B4C"></span>Warmer than usual <span class="swatch " style="background:#2D6A9F"></span>Cooler than usual</div>
   </div>
     <details class="explain"><summary>What each bar is measured against</summary><div class="body">
-      <p>Every bar is one day of 2026 minus the typical reading for that same day of the year, taken across the other 24 years on record. Zero means the water was exactly normal for the date.</p>
+      <p>Every bar is one day of 2027 minus the typical reading for that same day of the year, taken across the other 24 years on record. Zero means the water was exactly normal for the date.</p>
       <code class="formula">bar = this year's reading − median(same day ±3 days, all other years)</code>
       <p>Because the comparison moves with the calendar, a bar in April and a bar in August mean the same thing: how far the water sat from normal <em>for that date</em>. A warm bar in April does not mean the water was warm, only that it was warmer than most Aprils.</p>
       <p>The baseline is the same ±3-day pool the bands above use, so the two charts describe the same history.</p></div></details>
@@ -155,7 +155,7 @@ middle half = 25th percentile(pool) … 75th percentile(pool)</code>
     </ul>
   </section>
   <footer class="site">
-    Rebuilt automatically each morning. Generated 2026-12-31.
+    Rebuilt automatically each morning. Generated 2027-01-01.
     Full detail on every source is on the <a href="about.html">about page</a>.
   </footer>
 </main>
